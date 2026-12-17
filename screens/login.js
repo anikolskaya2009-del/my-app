@@ -2,22 +2,44 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
 } from 'react-native';
+import { AppButton, AppInput } from '../components/ui';
 
 export default function LoginScreen({ onRegisterPress, onLogin }) {
   const [step, setStep] = useState('select'); // 'select' или 'form'
   const [method, setMethod] = useState('phone'); // 'phone' или 'email'
   const [contact, setContact] = useState('');
   const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
 
   const handleSelectMethod = (selectedMethod) => {
     setMethod(selectedMethod);
     setContact('');
+    setPassword('');
+    setErrors({});
     setStep('form');
+  };
+
+  const handleSubmit = () => {
+    const nextErrors = {};
+    if (!contact.trim()) {
+      nextErrors.contact =
+        method === 'phone' ? 'Введите номер телефона' : 'Введите почту';
+    }
+    if (!password.trim()) {
+      nextErrors.password = 'Введите пароль';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
+    onLogin && onLogin(contact.trim(), password);
   };
 
   if (step === 'select') {
@@ -41,19 +63,21 @@ export default function LoginScreen({ onRegisterPress, onLogin }) {
           <Text style={styles.welcomeTitle}>Добро пожаловать!</Text>
           <Text style={styles.welcomeSubtitle}>Войти:</Text>
 
-          <TouchableOpacity
-            style={styles.filledButton}
+          <AppButton
+            title="По номеру телефона"
+            variant="primary"
+            size="lg"
             onPress={() => handleSelectMethod('phone')}
-          >
-            <Text style={styles.filledButtonText}>По номеру телефона</Text>
-          </TouchableOpacity>
+            style={styles.welcomeBtn}
+          />
 
-          <TouchableOpacity
-            style={styles.outlinedButton}
+          <AppButton
+            title="Через почту"
+            variant="outline"
+            size="lg"
             onPress={() => handleSelectMethod('email')}
-          >
-            <Text style={styles.outlinedButtonText}>Через почту</Text>
-          </TouchableOpacity>
+            style={styles.welcomeBtnOutline}
+          />
 
           <TouchableOpacity onPress={onRegisterPress}>
             <Text style={styles.registerLink}>
@@ -79,33 +103,46 @@ export default function LoginScreen({ onRegisterPress, onLogin }) {
         <Text style={styles.backText}>← Назад к выбору способа</Text>
       </TouchableOpacity>
 
-      <Text style={styles.label}>
-        {method === 'phone'
-          ? 'Введите номер телефона:'
-          : 'Введите почту:'}
-      </Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label={
+          method === 'phone' ? 'Введите номер телефона:' : 'Введите почту:'
+        }
+        placeholder={
+          method === 'phone' ? '+7 (999) 123-45-67' : 'example@mail.ru'
+        }
         value={contact}
-        onChangeText={setContact}
+        onChangeText={(text) => {
+          setContact(text);
+          if (errors.contact) {
+            setErrors((prev) => ({ ...prev, contact: null }));
+          }
+        }}
         keyboardType={method === 'phone' ? 'phone-pad' : 'email-address'}
         autoCapitalize="none"
+        error={errors.contact}
       />
 
-      <Text style={styles.label}>Введите пароль:</Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Введите пароль:"
+        placeholder="Ваш пароль"
         value={password}
-        onChangeText={setPassword}
-        secureTextEntry
+        onChangeText={(text) => {
+          setPassword(text);
+          if (errors.password) {
+            setErrors((prev) => ({ ...prev, password: null }));
+          }
+        }}
+        isPassword
+        error={errors.password}
       />
 
-      <TouchableOpacity
+      <AppButton
+        title="Войти"
+        variant="primary"
+        size="lg"
+        onPress={handleSubmit}
         style={styles.submitButton}
-        onPress={() => onLogin && onLogin(contact, password)}
-      >
-        <Text style={styles.filledButtonText}>Войти</Text>
-      </TouchableOpacity>
+      />
 
       <TouchableOpacity onPress={onRegisterPress}>
         <Text style={styles.registerLink}>
@@ -189,30 +226,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 24,
   },
-  filledButton: {
-    backgroundColor: '#4B0082',
+  welcomeBtn: {
     width: '88%',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
     marginBottom: 14,
   },
-  filledButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-  },
-  outlinedButton: {
-    backgroundColor: 'transparent',
+  welcomeBtnOutline: {
     width: '88%',
-    paddingVertical: 14,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: '#4B0082',
-    alignItems: 'center',
-  },
-  outlinedButtonText: {
-    color: '#4B0082',
-    fontSize: 16,
   },
   registerLink: {
     color: '#4B0082',
@@ -236,27 +255,9 @@ const styles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 32,
   },
-  label: {
-    fontSize: 16,
-    color: '#222222',
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 6,
-    height: 40,
-    paddingHorizontal: 12,
-    fontSize: 16,
-    color: '#222222',
-    marginBottom: 18,
-  },
   submitButton: {
-    backgroundColor: '#4B0082',
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
     alignSelf: 'center',
     minWidth: 220,
-    marginTop: 24,
+    marginTop: 16,
   },
 });

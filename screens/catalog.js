@@ -3,42 +3,55 @@ import {
   View,
   Text,
   Image,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
 } from 'react-native';
-
 import initialBooks from '../store/api';
+import { AppCard, AppInput, StatusBadge } from '../components/ui';
+
+const GENRES = [
+  'Все',
+  'Классика',
+  'Фантастика',
+  'Фэнтези',
+  'Детектив',
+  'Роман',
+  'Ужасы',
+  'Психология',
+  'История',
+  'Биография',
+  'Приключения',
+];
+
 export default function CatalogScreen({ books = initialBooks, onBookPress }) {
   const [search, setSearch] = useState('');
   const [genre, setGenre] = useState('Все');
 
-  const genres = ['Все', 'Фантастика', 'Ужасы', 'Классика'];
-
+  const query = search.trim().toLowerCase();
   const filteredBooks = books.filter((book) => {
     const matchesSearch =
-      book.title.toLowerCase().includes(search.toLowerCase()) ||
-      book.author.toLowerCase().includes(search.toLowerCase());
+      !query ||
+      book.title.toLowerCase().includes(query) ||
+      book.author.toLowerCase().includes(query);
 
-    const matchesGenre =
-      genre === 'Все' || book.genre === genre;
+    const matchesGenre = genre === 'Все' || book.genre === genre;
 
     return matchesSearch && matchesGenre;
   });
 
   return (
     <ScrollView
-  style={styles.container}
-  contentContainerStyle={styles.contentContainer}
-  showsVerticalScrollIndicator={true}
->
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+      showsVerticalScrollIndicator={true}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.logo}>
         Книго<Text style={styles.purple}>Поиск</Text>
       </Text>
 
-      <TextInput
-        style={styles.search}
+      <AppInput
         placeholder="Название или автор..."
         value={search}
         onChangeText={setSearch}
@@ -47,7 +60,7 @@ export default function CatalogScreen({ books = initialBooks, onBookPress }) {
       <Text style={styles.heading}>Жанры</Text>
 
       <View style={styles.genres}>
-        {genres.map((item) => (
+        {GENRES.map((item) => (
           <TouchableOpacity
             key={item}
             style={[
@@ -68,37 +81,47 @@ export default function CatalogScreen({ books = initialBooks, onBookPress }) {
         ))}
       </View>
 
-      <Text style={styles.heading}>Все книги</Text>
+      <Text style={styles.heading}>Рекомендации</Text>
 
-      <View style={styles.books}>
-        {filteredBooks.map((book) => (
-          <TouchableOpacity
-            key={book.id}
-            style={styles.card}
-            onPress={() => onBookPress(book)}
-          >
-            <Image
-              source={book.image }
-              style={styles.cover}
-              resizeMode="contain"
-            />
+      {filteredBooks.length === 0 ? (
+        <Text style={styles.empty}>По вашему запросу книги не найдены</Text>
+      ) : (
+        <View style={styles.books}>
+          {filteredBooks.map((book) => (
+            <AppCard
+              key={book.id}
+              style={styles.card}
+              onPress={() => onBookPress && onBookPress(book)}
+            >
+              {book.image && (
+                <Image
+                  source={book.image}
+                  style={styles.cover}
+                  resizeMode="contain"
+                />
+              )}
 
-            <Text style={styles.title}>{book.title}</Text>
-            <Text style={styles.author}>{book.author}</Text>
+              <Text style={styles.title} numberOfLines={2}>
+                {book.title}
+              </Text>
+              <Text style={styles.author} numberOfLines={1}>
+                {book.author}
+              </Text>
 
-            <Text style={styles.available}>Доступна</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+              <StatusBadge status={book.status} style={styles.badge} />
+            </AppCard>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-    contentContainer: {
-  flexGrow: 1,
-  paddingBottom: 30,
-},
+  contentContainer: {
+    flexGrow: 1,
+    paddingBottom: 30,
+  },
   container: {
     flex: 1,
     backgroundColor: '#FAF9FC',
@@ -112,12 +135,6 @@ const styles = StyleSheet.create({
   },
   purple: {
     color: '#7137C8',
-  },
-  search: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 20,
   },
   heading: {
     fontSize: 22,
@@ -133,7 +150,7 @@ const styles = StyleSheet.create({
   genreButton: {
     backgroundColor: '#EEEEF2',
     paddingVertical: 8,
-    paddingHorizontal: 15,
+    paddingHorizontal: 14,
     borderRadius: 20,
   },
   selectedGenre: {
@@ -141,9 +158,17 @@ const styles = StyleSheet.create({
   },
   genreText: {
     color: '#555555',
+    fontSize: 13,
   },
   selectedGenreText: {
     color: '#7137C8',
+    fontWeight: '600',
+  },
+  empty: {
+    color: '#888888',
+    textAlign: 'center',
+    marginTop: 24,
+    fontSize: 15,
   },
   books: {
     flexDirection: 'row',
@@ -152,8 +177,6 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '48%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
     padding: 10,
     marginBottom: 16,
     alignItems: 'center',
@@ -175,13 +198,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 5,
   },
-  available: {
-    backgroundColor: '#D8F5D0',
-    color: '#398B35',
-    borderRadius: 15,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+  badge: {
+    alignSelf: 'center',
     marginTop: 10,
-    fontSize: 11,
   },
 });

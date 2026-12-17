@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Alert } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 
 import { colors } from './constants/colors';
+import { AppBottomSheet, AppButton } from './components/ui';
 
 import RootStackNavigator from './navigation/RootStackNavigator';
 import {
@@ -29,6 +30,7 @@ const AppTheme = {
 export default function App() {
   const [user, setUser] = useState(null);
   const [booksList, setBooksList] = useState(initialBooks);
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     loadBooksDB().then((data) => setBooksList(data));
@@ -44,7 +46,7 @@ export default function App() {
       const newUser = await registerUser(userData);
       setUser(newUser);
     } catch (error) {
-      Alert.alert('Ошибка', error.message);
+      setErrorMessage(error.message || 'Не удалось зарегистрироваться');
     }
   };
 
@@ -53,7 +55,7 @@ export default function App() {
       const foundUser = await loginUser(contact, password);
       setUser(foundUser);
     } catch (error) {
-      Alert.alert('Ошибка', error.message);
+      setErrorMessage(error.message || 'Не удалось войти в аккаунт');
     }
   };
 
@@ -83,6 +85,27 @@ export default function App() {
         onAddBook={handleAddBook}
         onDeleteBook={handleDeleteBook}
       />
+
+      <AppBottomSheet
+        visible={Boolean(errorMessage)}
+        onClose={() => setErrorMessage('')}
+        title="Ошибка"
+      >
+        <Text style={styles.errorText}>{errorMessage}</Text>
+        <AppButton
+          title="Понятно"
+          variant="primary"
+          onPress={() => setErrorMessage('')}
+        />
+      </AppBottomSheet>
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  errorText: {
+    fontSize: 15,
+    color: '#555555',
+    marginBottom: 18,
+  },
+});

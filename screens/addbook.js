@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   Image,
@@ -10,6 +9,13 @@ import {
   StyleSheet,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import {
+  AppButton,
+  AppInput,
+  AppCard,
+  StatusBadge,
+  AppBottomSheet,
+} from '../components/ui';
 
 export default function AddBookScreen({ onAddBook, currentUser }) {
   const [title, setTitle] = useState('');
@@ -18,8 +24,21 @@ export default function AddBookScreen({ onAddBook, currentUser }) {
   const [description, setDescription] = useState('');
   const [imageUri, setImageUri] = useState(null);
   const [imageUrlInput, setImageUrlInput] = useState('');
+  const [errors, setErrors] = useState({});
+  const [publishedSheetVisible, setPublishedSheetVisible] = useState(false);
 
-  const genres = ['Фантастика', 'Ужасы', 'Классика'];
+  const genres = [
+    'Классика',
+    'Фантастика',
+    'Фэнтези',
+    'Детектив',
+    'Роман',
+    'Ужасы',
+    'Психология',
+    'История',
+    'Биография',
+    'Приключения',
+  ];
 
   const pickImageFromGallery = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -32,13 +51,11 @@ export default function AddBookScreen({ onAddBook, currentUser }) {
       return;
     }
 
-       const result = await ImagePicker.launchImageLibraryAsync({
+    const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
-      
       quality: 0.8,
     });
-
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
       setImageUri(result.assets[0].uri);
@@ -61,10 +78,16 @@ export default function AddBookScreen({ onAddBook, currentUser }) {
   };
 
   const handlePublish = () => {
-    if (!title.trim() || !author.trim()) {
-      Alert.alert('Ошибка', 'Укажите название и автора книги');
+    const nextErrors = {};
+    if (!title.trim()) nextErrors.title = 'Введите название книги';
+    if (!author.trim()) nextErrors.author = 'Укажите автора книги';
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
+
+    setErrors({});
 
     const newBook = {
       id: Date.now(),
@@ -76,19 +99,17 @@ export default function AddBookScreen({ onAddBook, currentUser }) {
       city: currentUser?.city || 'Москва',
       phone: currentUser?.contact || '',
       email: '',
-      // Если картинка выбрана или вставлена ссылкой — передаём { uri }, иначе null
       image: imageUri ? { uri: imageUri } : null,
     };
 
-    onAddBook && onAddBook(newBook);
-
-    // Очищаем форму после публикации
+    setPublishedSheetVisible(true);
     setTitle('');
     setAuthor('');
     setDescription('');
     setImageUri(null);
     setImageUrlInput('');
-    Alert.alert('Готово', 'Книга опубликована!');
+
+    onAddBook && onAddBook(newBook);
   };
 
   return (
@@ -97,55 +118,71 @@ export default function AddBookScreen({ onAddBook, currentUser }) {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.header}>Добавить книгу</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.header}>Добавить книгу</Text>
+        <StatusBadge status="default" />
+      </View>
 
       {imageUri ? (
-        <View style={styles.previewWrapper}>
+        <AppCard style={styles.previewWrapper}>
           <Image
             source={{ uri: imageUri }}
             style={styles.previewImage}
             resizeMode="contain"
           />
           <View style={styles.imageActions}>
-            <TouchableOpacity style={styles.smallBtn} onPress={pickImageFromGallery}>
-              <Text style={styles.smallBtnText}>Заменить фото</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.removeBtn} onPress={handleRemoveImage}>
-              <Text style={styles.removeBtnText}>Удалить фото</Text>
-            </TouchableOpacity>
+            <AppButton
+              title="Заменить фото"
+              variant="secondary"
+              size="sm"
+              onPress={pickImageFromGallery}
+            />
+            <AppButton
+              title="Удалить фото"
+              variant="danger"
+              size="sm"
+              onPress={handleRemoveImage}
+            />
           </View>
-        </View>
+        </AppCard>
       ) : (
         <TouchableOpacity style={styles.uploadBox} onPress={pickImageFromGallery}>
           <Text style={styles.uploadIcon}>🖼️</Text>
           <Text style={styles.uploadText}>Выбрать фото из галереи</Text>
-          <Text style={styles.uploadSubtext}>Необязательно — можно оставить без фото</Text>
+          <Text style={styles.uploadSubtext}>
+            Необязательно — можно оставить без фото
+          </Text>
         </TouchableOpacity>
       )}
 
-      <Text style={styles.label}>Или вставьте ссылку на картинку (необязательно)</Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Или вставьте ссылку на картинку (необязательно)"
         placeholder="https://..."
         value={imageUrlInput}
         onChangeText={handleUrlChange}
         autoCapitalize="none"
       />
 
-      <Text style={styles.label}>Название книги *</Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Название книги *"
         placeholder="Например: Маленький принц"
         value={title}
-        onChangeText={setTitle}
+        onChangeText={(text) => {
+          setTitle(text);
+          if (errors.title) setErrors((prev) => ({ ...prev, title: null }));
+        }}
+        error={errors.title}
       />
 
-      <Text style={styles.label}>Автор *</Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Автор *"
         placeholder="Например: Антуан де Сент-Экзюпери"
         value={author}
-        onChangeText={setAuthor}
+        onChangeText={(text) => {
+          setAuthor(text);
+          if (errors.author) setErrors((prev) => ({ ...prev, author: null }));
+        }}
+        error={errors.author}
       />
 
       <Text style={styles.label}>Жанр</Text>
@@ -156,16 +193,20 @@ export default function AddBookScreen({ onAddBook, currentUser }) {
             style={[styles.genreBtn, genre === item && styles.genreBtnActive]}
             onPress={() => setGenre(item)}
           >
-            <Text style={[styles.genreText, genre === item && styles.genreTextActive]}>
+            <Text
+              style={[
+                styles.genreText,
+                genre === item && styles.genreTextActive,
+              ]}
+            >
               {item}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
 
-      <Text style={styles.label}>Описание</Text>
-      <TextInput
-        style={[styles.input, styles.textArea]}
+      <AppInput
+        label="Описание"
         placeholder="Кратко опишите состояние и сюжет книги..."
         value={description}
         onChangeText={setDescription}
@@ -173,9 +214,26 @@ export default function AddBookScreen({ onAddBook, currentUser }) {
         numberOfLines={4}
       />
 
-      <TouchableOpacity style={styles.button} onPress={handlePublish}>
-        <Text style={styles.buttonText}>Опубликовать</Text>
-      </TouchableOpacity>
+      <AppButton
+        title="Опубликовать"
+        variant="primary"
+        size="lg"
+        onPress={handlePublish}
+        style={styles.publishBtn}
+      />
+
+      <AppBottomSheet
+        visible={publishedSheetVisible}
+        onClose={() => setPublishedSheetVisible(false)}
+        title="Готово"
+      >
+        <Text style={styles.sheetText}>Книга успешно опубликована!</Text>
+        <AppButton
+          title="Понятно"
+          variant="primary"
+          onPress={() => setPublishedSheetVisible(false)}
+        />
+      </AppBottomSheet>
     </ScrollView>
   );
 }
@@ -189,12 +247,17 @@ const styles = StyleSheet.create({
   content: {
     paddingBottom: 40,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    marginBottom: 18,
+  },
   header: {
     fontSize: 24,
     fontWeight: 'bold',
     color: '#333333',
-    marginTop: 10,
-    marginBottom: 18,
   },
   uploadBox: {
     backgroundColor: '#EEEEF2',
@@ -224,13 +287,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   previewWrapper: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
     padding: 12,
     alignItems: 'center',
     marginBottom: 18,
-    borderWidth: 1,
-    borderColor: '#E5E0EC',
   },
   previewImage: {
     width: 140,
@@ -242,48 +301,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
-  smallBtn: {
-    backgroundColor: '#E8DDFB',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-  },
-  smallBtnText: {
-    color: '#7137C8',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  removeBtn: {
-    backgroundColor: '#FDE8E8',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-  },
-  removeBtnText: {
-    color: '#D93025',
-    fontSize: 13,
-    fontWeight: '600',
-  },
   label: {
-    fontSize: 15,
+    fontSize: 14,
     color: '#333333',
     marginBottom: 6,
     fontWeight: '500',
   },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E5E0EC',
-  },
-  textArea: {
-    height: 100,
-    textAlignVertical: 'top',
-  },
   genres: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 16,
   },
@@ -303,16 +329,12 @@ const styles = StyleSheet.create({
     color: '#7137C8',
     fontWeight: '600',
   },
-  button: {
-    backgroundColor: '#7137C8',
-    padding: 16,
-    borderRadius: 10,
-    alignItems: 'center',
+  publishBtn: {
     marginTop: 10,
   },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+  sheetText: {
+    fontSize: 15,
+    color: '#555555',
+    marginBottom: 18,
   },
 });

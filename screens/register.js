@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import {
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Alert,
 } from 'react-native';
+import { AppButton, AppInput } from '../components/ui';
 
 export default function RegisterScreen({ onRegister, onLoginPress }) {
   const [name, setName] = useState('');
@@ -14,33 +13,44 @@ export default function RegisterScreen({ onRegister, onLoginPress }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [city, setCity] = useState('');
+  const [errors, setErrors] = useState({});
+
+  const clearError = (field) => {
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: null }));
+    }
+  };
 
   const handleRegister = () => {
-    if (
-      !name.trim() ||
-      !contact.trim() ||
-      !password.trim() ||
-      !confirmPassword.trim() ||
-      !city.trim()
-    ) {
-      Alert.alert('Ошибка', 'Заполните все поля');
+    const nextErrors = {};
+
+    if (!name.trim()) nextErrors.name = 'Введите ваше имя';
+    if (!contact.trim()) nextErrors.contact = 'Укажите телефон или почту';
+
+    if (!password.trim()) {
+      nextErrors.password = 'Введите пароль';
+    } else if (password.length < 6) {
+      nextErrors.password = 'Пароль должен содержать минимум 6 символов';
+    }
+
+    if (!confirmPassword.trim()) {
+      nextErrors.confirmPassword = 'Подтвердите пароль';
+    } else if (password !== confirmPassword) {
+      nextErrors.confirmPassword = 'Пароли не совпадают';
+    }
+
+    if (!city.trim()) nextErrors.city = 'Укажите ваш город';
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
-    if (password.length < 6) {
-      Alert.alert('Ошибка', 'Пароль должен содержать минимум 6 символов');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      Alert.alert('Ошибка', 'Пароли не совпадают');
-      return;
-    }
-
+    setErrors({});
     onRegister({
       name: name.trim(),
       contact: contact.trim(),
-      password: password,
+      password,
       city: city.trim(),
     });
   };
@@ -55,49 +65,71 @@ export default function RegisterScreen({ onRegister, onLoginPress }) {
         Книго<Text style={styles.purple}>Поиск</Text>
       </Text>
 
-      <Text style={styles.label}>Введите свое имя:</Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Введите свое имя:"
+        placeholder="Например: Анна"
         value={name}
-        onChangeText={setName}
+        onChangeText={(text) => {
+          setName(text);
+          clearError('name');
+        }}
+        error={errors.name}
       />
 
-      <Text style={styles.label}>
-        Введите номер телефона или{'\n'}почту:
-      </Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Введите номер телефона или почту:"
+        placeholder="+7 (999) 123-45-67 или mail@mail.ru"
         value={contact}
-        onChangeText={setContact}
+        onChangeText={(text) => {
+          setContact(text);
+          clearError('contact');
+        }}
         autoCapitalize="none"
+        error={errors.contact}
       />
 
-      <Text style={styles.label}>Введите пароль:</Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Введите пароль:"
+        placeholder="Минимум 6 символов"
         value={password}
-        onChangeText={setPassword}
-        secureTextEntry
+        onChangeText={(text) => {
+          setPassword(text);
+          clearError('password');
+        }}
+        isPassword
+        error={errors.password}
       />
 
-      <Text style={styles.label}>Подтвердите пароль:</Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Подтвердите пароль:"
+        placeholder="Повторите пароль"
         value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        secureTextEntry
+        onChangeText={(text) => {
+          setConfirmPassword(text);
+          clearError('confirmPassword');
+        }}
+        isPassword
+        error={errors.confirmPassword}
       />
 
-      <Text style={styles.label}>Введите свой город:</Text>
-      <TextInput
-        style={styles.input}
+      <AppInput
+        label="Введите свой город:"
+        placeholder="Например: Москва"
         value={city}
-        onChangeText={setCity}
+        onChangeText={(text) => {
+          setCity(text);
+          clearError('city');
+        }}
+        error={errors.city}
       />
 
-      <TouchableOpacity style={styles.button} onPress={handleRegister}>
-        <Text style={styles.buttonText}>Регистрация</Text>
-      </TouchableOpacity>
+      <AppButton
+        title="Регистрация"
+        variant="primary"
+        size="lg"
+        onPress={handleRegister}
+        style={styles.button}
+      />
 
       {onLoginPress && (
         <TouchableOpacity onPress={onLoginPress}>
@@ -122,39 +154,15 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 30,
     color: '#222222',
-    marginBottom: 42,
+    marginBottom: 32,
   },
   purple: {
     color: '#8B3DFF',
   },
-  label: {
-    fontSize: 16,
-    color: '#222222',
-    marginBottom: 8,
-    lineHeight: 22,
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 6,
-    height: 40,
-    paddingHorizontal: 12,
-    fontSize: 16,
-    color: '#222222',
-    marginBottom: 18,
-  },
   button: {
-    backgroundColor: '#4B0082',
-    paddingVertical: 14,
-    paddingHorizontal: 36,
-    borderRadius: 10,
     alignSelf: 'center',
     minWidth: 220,
-    alignItems: 'center',
-    marginTop: 26,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
+    marginTop: 18,
   },
   loginLink: {
     color: '#4B0082',

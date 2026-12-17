@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   Image,
-  TouchableOpacity,
   ScrollView,
-  Alert,
   StyleSheet,
 } from 'react-native';
+import {
+  AppButton,
+  StatusBadge,
+  AppBottomSheet,
+} from '../components/ui';
 
 export default function BookScreen({
   book,
@@ -15,27 +18,17 @@ export default function BookScreen({
   onDeleteBook,
   onOwnerPress,
 }) {
+  const [deleteSheetVisible, setDeleteSheetVisible] = useState(false);
+
   if (!book) return null;
 
   const isMyBook = book.owner === currentUser?.name;
 
-  const handleConfirmDelete = () => {
-    Alert.alert(
-      'Удаление книги',
-      `Вы уверены, что хотите удалить «${book.title}»?`,
-      [
-        { text: 'Отмена', style: 'cancel' },
-        {
-          text: 'Удалить',
-          style: 'destructive',
-          onPress: () => onDeleteBook && onDeleteBook(book.id),
-        },
-      ]
-    );
-  };
-
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ paddingBottom: 40 }}
+    >
       {book.image && (
         <Image
           source={book.image}
@@ -48,7 +41,7 @@ export default function BookScreen({
       <Text style={styles.author}>{book.author}</Text>
 
       <View style={styles.tags}>
-        <Text style={styles.available}>Доступна</Text>
+        <StatusBadge status={book.status} />
         <Text style={styles.genre}>{book.genre}</Text>
       </View>
 
@@ -61,18 +54,47 @@ export default function BookScreen({
       <Text style={styles.owner}>{book.owner}</Text>
       <Text style={styles.city}>{book.city}</Text>
 
-      {isMyBook ? (
-        <TouchableOpacity
-          style={styles.deleteButton}
-          onPress={handleConfirmDelete}
-        >
-          <Text style={styles.deleteText}>Удалить книгу</Text>
-        </TouchableOpacity>
-      ) : (
-        <TouchableOpacity style={styles.contact} onPress={onOwnerPress}>
-          <Text style={styles.contactText}>Связаться с владельцем</Text>
-        </TouchableOpacity>
+      <AppButton
+        title="Связаться с владельцем"
+        variant="primary"
+        size="lg"
+        onPress={onOwnerPress}
+        style={styles.contactBtn}
+      />
+
+      {isMyBook && (
+        <AppButton
+          title="Удалить книгу"
+          variant="danger"
+          size="md"
+          onPress={() => setDeleteSheetVisible(true)}
+          style={styles.deleteBtn}
+        />
       )}
+
+      <AppBottomSheet
+        visible={deleteSheetVisible}
+        onClose={() => setDeleteSheetVisible(false)}
+        title="Удаление книги"
+      >
+        <Text style={styles.sheetText}>
+          Вы уверены, что хотите удалить «{book.title}»?
+        </Text>
+        <AppButton
+          title="Да, удалить"
+          variant="danger"
+          onPress={() => {
+            setDeleteSheetVisible(false);
+            onDeleteBook && onDeleteBook(book.id);
+          }}
+        />
+        <AppButton
+          title="Отмена"
+          variant="secondary"
+          onPress={() => setDeleteSheetVisible(false)}
+          style={{ marginTop: 10 }}
+        />
+      </AppBottomSheet>
     </ScrollView>
   );
 }
@@ -99,20 +121,18 @@ const styles = StyleSheet.create({
   },
   tags: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
     marginTop: 12,
-  },
-  available: {
-    backgroundColor: '#D8F5D0',
-    color: '#398B35',
-    padding: 7,
-    borderRadius: 15,
   },
   genre: {
     backgroundColor: '#E8DDFB',
     color: '#7137C8',
-    padding: 7,
-    borderRadius: 15,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 100,
+    fontSize: 11,
+    fontWeight: '700',
   },
   heading: {
     fontSize: 22,
@@ -138,31 +158,15 @@ const styles = StyleSheet.create({
     color: '#888888',
     marginTop: 4,
   },
-  contact: {
-    backgroundColor: '#7137C8',
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
+  contactBtn: {
     marginTop: 25,
-    marginBottom: 30,
   },
-  contactText: {
-    color: '#FFFFFF',
-    fontSize: 16,
+  deleteBtn: {
+    marginTop: 12,
   },
-  deleteButton: {
-    backgroundColor: '#FDE8E8',
-    borderWidth: 1,
-    borderColor: '#F5C2C7',
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 25,
-    marginBottom: 30,
-  },
-  deleteText: {
-    color: '#D93025',
-    fontSize: 16,
-    fontWeight: '600',
+  sheetText: {
+    fontSize: 15,
+    color: '#555555',
+    marginBottom: 18,
   },
 });

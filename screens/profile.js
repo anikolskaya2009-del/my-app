@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
+import { AppButton, AppCard } from '../components/ui';
 
 export default function ProfileScreen({
   user,
@@ -38,24 +39,42 @@ export default function ProfileScreen({
       ) : (
         <View style={styles.booksGrid}>
           {userBooks.map((book) => (
-            <TouchableOpacity
+            <AppCard
               key={book.id}
               style={styles.card}
               onPress={() => onBookPress && onBookPress(book)}
             >
-              <Image source={book.image} style={styles.cover} resizeMode="contain" />
-              <Text style={styles.title} numberOfLines={1}>{book.title}</Text>
-              <Text style={styles.author} numberOfLines={1}>{book.author}</Text>
-            </TouchableOpacity>
+              {book.image && (
+                <Image
+                  source={book.image}
+                  style={styles.cover}
+                  resizeMode="contain"
+                />
+              )}
+              <Text style={styles.title} numberOfLines={1}>
+                {book.title}
+              </Text>
+              <Text style={styles.author} numberOfLines={1}>
+                {book.author}
+              </Text>
+            </AppCard>
           ))}
         </View>
       )}
 
-      <TouchableOpacity style={styles.button} onPress={onAddPress}>
-        <Text style={styles.buttonText}>Добавить книгу</Text>
-      </TouchableOpacity>
+      <AppButton
+        title="Добавить книгу"
+        variant="primary"
+        size="lg"
+        onPress={onAddPress}
+        style={styles.addBtn}
+      />
 
-      <TouchableOpacity style={styles.logoutButton} onPress={onLogout}>
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={onLogout}
+        style={styles.logoutBtn}
+      >
         <Text style={styles.logoutText}>Выйти из аккаунта</Text>
       </TouchableOpacity>
     </ScrollView>
@@ -124,8 +143,6 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '48%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
     padding: 10,
     marginBottom: 16,
     alignItems: 'center',
@@ -145,26 +162,20 @@ const styles = StyleSheet.create({
     color: '#888888',
     marginTop: 2,
   },
-  button: {
-    backgroundColor: '#7137C8',
-    padding: 16,
-    borderRadius: 10,
-    alignItems: 'center',
+  addBtn: {
     marginTop: 15,
   },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  logoutButton: {
+  logoutBtn: {
     backgroundColor: '#FFFFFF',
-    padding: 15,
-    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#D93025',
+    borderRadius: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 18,
+    minHeight: 46,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 12,
-    borderWidth: 1,
-    borderColor: '#FAD2D2',
   },
   logoutText: {
     color: '#D93025',
