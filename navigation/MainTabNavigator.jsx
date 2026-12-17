@@ -6,6 +6,7 @@ import { colors } from '../constants/colors';
 
 
 
+import { colors } from '../constants/colors';
 
 import HomeScreen from '../screens/home';
 import CatalogScreen from '../screens/catalog';
@@ -47,7 +48,7 @@ export default function MainTabNavigator({
           borderTopWidth: 1,
           borderTopColor: colors.BORDER,
           elevation: 8,
-          shadowColor: '#000000',
+         
           shadowOffset: { width: 0, height: -2 },
           shadowOpacity: 0.08,
           shadowRadius: 6,
