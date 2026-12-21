@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 
@@ -6,18 +6,8 @@ import { colors } from './constants/colors';
 import { AppBottomSheet, AppButton } from './components/ui';
 
 import RootStackNavigator from './navigation/RootStackNavigator';
-import {
-  initialBooks,
-  loadBooksDB,
-  addBookToDB,
-  deleteBookFromDB,
-} from './store/api';
-import {
-  registerUser,
-  loginUser,
-  getCurrentUser,
-  logoutUser,
-} from './store/users';
+import { useAuthStore } from './store/useAuthStore';
+import { useBooksStore } from './store/useBooksStore';
 
 const AppTheme = {
   ...DefaultTheme,
@@ -28,50 +18,32 @@ const AppTheme = {
 };
 
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [booksList, setBooksList] = useState(initialBooks);
-  const [errorMessage, setErrorMessage] = useState('');
+  const user = useAuthStore((state) => state.user);
+  const authError = useAuthStore((state) => state.authError);
+  const register = useAuthStore((state) => state.register);
+  const login = useAuthStore((state) => state.login);
+  const logout = useAuthStore((state) => state.logout);
+  const clearAuthError = useAuthStore((state) => state.clearAuthError);
+
+  const booksList = useBooksStore((state) => state.books);
+  const fetchBooks = useBooksStore((state) => state.fetchBooks);
+  const addBook = useBooksStore((state) => state.addBook);
+  const deleteBook = useBooksStore((state) => state.deleteBook);
 
   useEffect(() => {
-    loadBooksDB().then((data) => setBooksList(data));
-    getCurrentUser().then((savedUser) => {
-      if (savedUser) {
-        setUser(savedUser);
-      }
-    });
-  }, []);
+    fetchBooks();
+  }, [fetchBooks]);
 
   const handleRegister = async (userData) => {
     try {
-      const newUser = await registerUser(userData);
-      setUser(newUser);
-    } catch (error) {
-      setErrorMessage(error.message || 'Не удалось зарегистрироваться');
-    }
+      await register(userData);
+    } catch (_) {}
   };
 
   const handleLogin = async (contact, password) => {
     try {
-      const foundUser = await loginUser(contact, password);
-      setUser(foundUser);
-    } catch (error) {
-      setErrorMessage(error.message || 'Не удалось войти в аккаунт');
-    }
-  };
-
-  const handleLogout = async () => {
-    await logoutUser();
-    setUser(null);
-  };
-
-  const handleAddBook = async (newBook) => {
-    const updated = await addBookToDB(newBook);
-    setBooksList(updated);
-  };
-
-  const handleDeleteBook = async (bookId) => {
-    const updated = await deleteBookFromDB(bookId);
-    setBooksList(updated);
+      await login(contact, password);
+    } catch (_) {}
   };
 
   return (
@@ -81,22 +53,18 @@ export default function App() {
         booksList={booksList}
         onLogin={handleLogin}
         onRegister={handleRegister}
-        onLogout={handleLogout}
-        onAddBook={handleAddBook}
-        onDeleteBook={handleDeleteBook}
+        onLogout={logout}
+        onAddBook={addBook}
+        onDeleteBook={deleteBook}
       />
 
       <AppBottomSheet
-        visible={Boolean(errorMessage)}
-        onClose={() => setErrorMessage('')}
+        visible={Boolean(authError)}
+        onClose={clearAuthError}
         title="Ошибка"
       >
-        <Text style={styles.errorText}>{errorMessage}</Text>
-        <AppButton
-          title="Понятно"
-          variant="primary"
-          onPress={() => setErrorMessage('')}
-        />
+        <Text style={styles.errorText}>{authError}</Text>
+        <AppButton title="Понятно" variant="primary" onPress={clearAuthError} />
       </AppBottomSheet>
     </NavigationContainer>
   );
@@ -105,7 +73,7 @@ export default function App() {
 const styles = StyleSheet.create({
   errorText: {
     fontSize: 15,
-    color: '#555555',
+    color: colors.TEXT_BODY,
     marginBottom: 18,
   },
 });

@@ -11,6 +11,7 @@ import {
   StatusBadge,
   AppBottomSheet,
 } from '../components/ui';
+import { useBooksStore } from '../store/useBooksStore';
 
 export default function BookScreen({
   book,
@@ -20,39 +21,56 @@ export default function BookScreen({
 }) {
   const [deleteSheetVisible, setDeleteSheetVisible] = useState(false);
 
-  if (!book) return null;
+  const liveBook = useBooksStore((state) =>
+    state.books.find((item) => item.id === book?.id)
+  );
+  const updateBook = useBooksStore((state) => state.updateBook);
+  const isLoading = useBooksStore((state) => state.isLoading);
 
-  const isMyBook = book.owner === currentUser?.name;
+  const activeBook = liveBook || book;
+  if (!activeBook) return null;
+
+  const isMyBook = activeBook.owner === currentUser?.name;
+  const isAvailable = activeBook.status !== 'unavailable';
+
+  const handleToggleStatus = () => {
+    const nextStatus = isAvailable ? 'unavailable' : 'available';
+    updateBook(
+      activeBook.id,
+      { status: nextStatus },
+      currentUser?.name || activeBook.owner
+    );
+  };
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={{ paddingBottom: 40 }}
     >
-      {book.image && (
+      {activeBook.image && (
         <Image
-          source={book.image}
+          source={activeBook.image}
           style={styles.cover}
           resizeMode="contain"
         />
       )}
 
-      <Text style={styles.title}>{book.title}</Text>
-      <Text style={styles.author}>{book.author}</Text>
+      <Text style={styles.title}>{activeBook.title}</Text>
+      <Text style={styles.author}>{activeBook.author}</Text>
 
       <View style={styles.tags}>
-        <StatusBadge status={book.status} />
-        <Text style={styles.genre}>{book.genre}</Text>
+        <StatusBadge status={activeBook.status} />
+        <Text style={styles.genre}>{activeBook.genre}</Text>
       </View>
 
       <Text style={styles.heading}>Описание</Text>
-      <Text style={styles.description}>{book.description}</Text>
+      <Text style={styles.description}>{activeBook.description}</Text>
 
       <View style={styles.line} />
 
       <Text style={styles.heading}>Владелец книги</Text>
-      <Text style={styles.owner}>{book.owner}</Text>
-      <Text style={styles.city}>{book.city}</Text>
+      <Text style={styles.owner}>{activeBook.owner}</Text>
+      <Text style={styles.city}>{activeBook.city}</Text>
 
       <AppButton
         title="Связаться с владельцем"
@@ -63,13 +81,28 @@ export default function BookScreen({
       />
 
       {isMyBook && (
-        <AppButton
-          title="Удалить книгу"
-          variant="danger"
-          size="md"
-          onPress={() => setDeleteSheetVisible(true)}
-          style={styles.deleteBtn}
-        />
+        <>
+          <AppButton
+            title={
+              isAvailable
+                ? 'Сменить статус на «Нет»'
+                : 'Сменить статус на «Доступна»'
+            }
+            variant="secondary"
+            size="md"
+            loading={isLoading}
+            onPress={handleToggleStatus}
+            style={styles.actionBtn}
+          />
+
+          <AppButton
+            title="Удалить книгу"
+            variant="danger"
+            size="md"
+            onPress={() => setDeleteSheetVisible(true)}
+            style={styles.actionBtn}
+          />
+        </>
       )}
 
       <AppBottomSheet
@@ -78,14 +111,14 @@ export default function BookScreen({
         title="Удаление книги"
       >
         <Text style={styles.sheetText}>
-          Вы уверены, что хотите удалить «{book.title}»?
+          Вы уверены, что хотите удалить «{activeBook.title}»?
         </Text>
         <AppButton
           title="Да, удалить"
           variant="danger"
           onPress={() => {
             setDeleteSheetVisible(false);
-            onDeleteBook && onDeleteBook(book.id);
+            onDeleteBook && onDeleteBook(activeBook.id);
           }}
         />
         <AppButton
@@ -161,7 +194,7 @@ const styles = StyleSheet.create({
   contactBtn: {
     marginTop: 25,
   },
-  deleteBtn: {
+  actionBtn: {
     marginTop: 12,
   },
   sheetText: {

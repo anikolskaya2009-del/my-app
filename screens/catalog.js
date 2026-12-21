@@ -7,7 +7,8 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import initialBooks from '../store/api';
+import { mockBooks as initialBooks } from '../store/mockBooks';
+
 import { AppCard, AppInput, StatusBadge } from '../components/ui';
 
 const GENRES = [

@@ -6,7 +6,7 @@ import { colors } from '../constants/colors';
 
 
 
-import { colors } from '../constants/colors';
+
 
 import HomeScreen from '../screens/home';
 import CatalogScreen from '../screens/catalog';
