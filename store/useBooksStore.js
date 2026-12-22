@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { mockBooks, restoreBookImage } from './mockBooks';
+import { searchRemoteBooks } from '../api/booksApi';
 
 const delay = (ms = 450) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -9,14 +10,17 @@ export const useBooksStore = create(
   persist(
     (set, get) => ({
       books: mockBooks,
+      apiBooks: [],
       isLoading: false,
+      isApiLoading: false,
       error: null,
+      apiError: null,
       lastSyncedAt: null,
 
       fetchBooks: async () => {
         set({ isLoading: true, error: null });
         try {
-          await delay(450);
+          await delay(300);
           const restored = get().books.map(restoreBookImage);
           set({
             books: restored.length > 0 ? restored : mockBooks,
@@ -25,6 +29,23 @@ export const useBooksStore = create(
           });
         } catch (err) {
           set({ isLoading: false, error: err.message });
+        }
+      },
+
+      loadRemoteBooks: async (query = 'classic literature') => {
+        set({ isApiLoading: true, apiError: null });
+        try {
+          const remoteList = await searchRemoteBooks(query);
+          set({
+            apiBooks: remoteList,
+            isApiLoading: false,
+            lastSyncedAt: new Date().toISOString(),
+          });
+        } catch (err) {
+          set({
+            isApiLoading: false,
+            apiError: 'Не удалось загрузить книги из внешнего API',
+          });
         }
       },
 
@@ -131,6 +152,10 @@ export const useBooksStore = create(
     {
       name: 'KNIGOPOISK_BOOKS_STORE_V2',
       storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({
+        books: state.books,
+        lastSyncedAt: state.lastSyncedAt,
+      }),
       onRehydrateStorage: () => (state) => {
         if (state && Array.isArray(state.books)) {
           state.books = state.books.map(restoreBookImage);
