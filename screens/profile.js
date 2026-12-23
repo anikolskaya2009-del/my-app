@@ -1,13 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   Image,
-  TouchableOpacity,
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import { AppButton, AppCard } from '../components/ui';
+import {
+  AppButton,
+  AppCard,
+  AppInput,
+  AppBottomSheet,
+  StatusBadge,
+} from '../components/ui';
+import { useAuthStore } from '../store/useAuthStore';
 
 export default function ProfileScreen({
   user,
@@ -16,28 +22,70 @@ export default function ProfileScreen({
   onBookPress,
   onLogout,
 }) {
-  const userName = user?.name || 'Александр';
-  const userCity = user?.city || 'Москва';
-  const initial = userName.trim().charAt(0).toUpperCase();
+  const displayName = user?.name || 'Александр';
+  const displayCity = user?.city || 'Москва';
+  const firstLetter = displayName[0]?.toUpperCase() || 'А';
+
+  const [editVisible, setEditVisible] = useState(false);
+  const [editName, setEditName] = useState(displayName);
+  const [editCity, setEditCity] = useState(displayCity);
+
+  const updateProfile = useAuthStore((state) => state.updateProfile);
+  const isLoading = useAuthStore((state) => state.isLoading);
+
+  const openEdit = () => {
+    setEditName(displayName);
+    setEditCity(displayCity);
+    setEditVisible(true);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!editName.trim() || !editCity.trim()) return;
+    await updateProfile({
+      name: editName.trim(),
+      city: editCity.trim(),
+    });
+    setEditVisible(false);
+  };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.header}>Мой профиль</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+    >
+      <Text style={styles.logo}>
+        Книго<Text style={styles.purple}>Поиск</Text>
+      </Text>
 
-      <View style={styles.profileInfo}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarLetter}>{initial}</Text>
-        </View>
-        <Text style={styles.name}>{userName}</Text>
-        <Text style={styles.city}>Город: {userCity}</Text>
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>{firstLetter}</Text>
       </View>
 
-      <Text style={styles.subHeading}>Мои книги</Text>
+      <Text style={styles.name}>{displayName}</Text>
+      <Text style={styles.city}>{displayCity}</Text>
+
+      <AppButton
+        title="Редактировать профиль"
+        variant="secondary"
+        size="sm"
+        onPress={openEdit}
+        style={styles.editBtn}
+      />
+
+      <AppButton
+        title="Добавить книгу"
+        variant="primary"
+        size="lg"
+        onPress={onAddPress}
+        style={styles.addBtn}
+      />
+
+      <Text style={styles.heading}>Ваши книги</Text>
 
       {userBooks.length === 0 ? (
         <Text style={styles.empty}>У вас пока нет добавленных книг</Text>
       ) : (
-        <View style={styles.booksGrid}>
+        <View style={styles.books}>
           {userBooks.map((book) => (
             <AppCard
               key={book.id}
@@ -51,32 +99,54 @@ export default function ProfileScreen({
                   resizeMode="contain"
                 />
               )}
-              <Text style={styles.title} numberOfLines={1}>
+
+              <Text style={styles.title} numberOfLines={2}>
                 {book.title}
               </Text>
               <Text style={styles.author} numberOfLines={1}>
                 {book.author}
               </Text>
+
+              <StatusBadge status={book.status} style={styles.badge} />
             </AppCard>
           ))}
         </View>
       )}
 
-      <AppButton
-        title="Добавить книгу"
-        variant="primary"
-        size="lg"
-        onPress={onAddPress}
-        style={styles.addBtn}
-      />
+      {onLogout && (
+        <AppButton
+          title="Выйти из аккаунта"
+          variant="outline"
+          size="md"
+          onPress={onLogout}
+          style={styles.logoutBtn}
+        />
+      )}
 
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={onLogout}
-        style={styles.logoutBtn}
+      <AppBottomSheet
+        visible={editVisible}
+        onClose={() => setEditVisible(false)}
+        title="Редактировать профиль"
       >
-        <Text style={styles.logoutText}>Выйти из аккаунта</Text>
-      </TouchableOpacity>
+        <AppInput
+          label="Имя"
+          placeholder="Ваше имя"
+          value={editName}
+          onChangeText={setEditName}
+        />
+        <AppInput
+          label="Город"
+          placeholder="Ваш город"
+          value={editCity}
+          onChangeText={setEditCity}
+        />
+        <AppButton
+          title="Сохранить в БД"
+          variant="primary"
+          loading={isLoading}
+          onPress={handleSaveProfile}
+        />
+      </AppBottomSheet>
     </ScrollView>
   );
 }
@@ -85,58 +155,65 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FAF9FC',
-    padding: 20,
+    padding: 16,
   },
-  content: {
-    paddingBottom: 40,
+  contentContainer: {
+    paddingBottom: 30,
   },
-  header: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#333333',
+  logo: {
+    fontSize: 30,
+    color: '#55505A',
     marginTop: 10,
+    marginBottom: 22,
   },
-  profileInfo: {
-    alignItems: 'center',
-    marginVertical: 24,
+  purple: {
+    color: '#7137C8',
   },
   avatar: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: '#7137C8',
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: '#E8DDFB',
+    alignSelf: 'center',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
   },
-  avatarLetter: {
-    fontSize: 44,
-    color: '#FFFFFF',
-    fontWeight: '400',
+  avatarText: {
+    fontSize: 34,
+    color: '#7137C8',
+    fontWeight: 'bold',
   },
   name: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#111111',
+    fontSize: 22,
+    textAlign: 'center',
+    marginTop: 12,
+    color: '#333333',
   },
   city: {
-    fontSize: 15,
+    textAlign: 'center',
     color: '#888888',
-    marginTop: 6,
+    marginTop: 4,
+    marginBottom: 14,
   },
-  subHeading: {
-    fontSize: 19,
-    fontWeight: '600',
-    color: '#333333',
+  editBtn: {
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  addBtn: {
+    marginBottom: 25,
+  },
+  heading: {
+    fontSize: 22,
     marginBottom: 12,
+    color: '#333333',
   },
   empty: {
-    color: '#888888',
     textAlign: 'center',
-    marginVertical: 20,
+    color: '#888888',
+    marginTop: 20,
+    fontSize: 15,
   },
-  booksGrid: {
+  books: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
@@ -149,37 +226,28 @@ const styles = StyleSheet.create({
   },
   cover: {
     width: '100%',
-    height: 150,
+    height: 175,
     marginBottom: 8,
   },
   title: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
     color: '#333333',
+    textAlign: 'center',
+    fontWeight: '600',
   },
   author: {
     fontSize: 12,
     color: '#888888',
-    marginTop: 2,
+    textAlign: 'center',
+    marginTop: 5,
   },
-  addBtn: {
-    marginTop: 15,
+  badge: {
+    alignSelf: 'center',
+    marginTop: 10,
   },
   logoutBtn: {
+    marginTop: 20,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
     borderColor: '#D93025',
-    borderRadius: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 18,
-    minHeight: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-  },
-  logoutText: {
-    color: '#D93025',
-    fontSize: 15,
-    fontWeight: '600',
   },
 });

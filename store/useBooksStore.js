@@ -3,8 +3,12 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { mockBooks, restoreBookImage } from './mockBooks';
 import { searchRemoteBooks } from '../api/booksApi';
-
-const delay = (ms = 450) => new Promise((resolve) => setTimeout(resolve, ms));
+import {
+  fetchBooksFromDB,
+  createBookInDB,
+  updateBookInDB,
+  deleteBookFromDB,
+} from '../api/supabaseApi';
 
 export const useBooksStore = create(
   persist(
@@ -20,26 +24,29 @@ export const useBooksStore = create(
       fetchBooks: async () => {
         set({ isLoading: true, error: null });
         try {
-          await delay(300);
-          const restored = get().books.map(restoreBookImage);
+          const dbBooks = await fetchBooksFromDB();
           set({
-            books: restored.length > 0 ? restored : mockBooks,
+            books: dbBooks,
             isLoading: false,
             lastSyncedAt: new Date().toISOString(),
           });
         } catch (err) {
-          set({ isLoading: false, error: err.message });
+          const fallback = get().books.map(restoreBookImage);
+          set({
+            books: fallback.length > 0 ? fallback : mockBooks,
+            isLoading: false,
+            error: 'Нет связи с сервером, показана локальная копия',
+          });
         }
       },
 
-      loadRemoteBooks: async (query = 'classic literature') => {
+      loadRemoteBooks: async (genre = 'Все') => {
         set({ isApiLoading: true, apiError: null });
         try {
-          const remoteList = await searchRemoteBooks(query);
+          const remoteList = await searchRemoteBooks(genre);
           set({
             apiBooks: remoteList,
             isApiLoading: false,
-            lastSyncedAt: new Date().toISOString(),
           });
         } catch (err) {
           set({
@@ -51,106 +58,64 @@ export const useBooksStore = create(
 
       addBook: async (rawBook) => {
         set({ isLoading: true, error: null });
-        await delay(300);
-
-        const now = new Date().toISOString();
-        const ownerName = rawBook.owner || 'Александр';
-        const city = rawBook.city || 'Москва';
-        const phone = rawBook.phone || '';
-        const email = rawBook.email || '';
-        const initialStatus = rawBook.status || 'available';
-
-        const enrichedBook = {
-          ...rawBook,
-          id: rawBook.id || Date.now(),
-          status: initialStatus,
-          priority: rawBook.priority || 'normal',
-          ownerContact: rawBook.ownerContact || {
-            fullName: ownerName,
-            phone,
-            email,
-            preferredChannel: phone ? 'phone' : 'email',
-          },
-          address: rawBook.address || {
-            city,
-            district: 'Центральный',
-            street: 'По договорённости',
-            postalCode: '',
-          },
-          coordinates: rawBook.coordinates || {
-            latitude: 55.7558,
-            longitude: 37.6173,
-          },
-          statusHistory: rawBook.statusHistory || [
-            {
-              status: initialStatus,
-              changedAt: now,
-              changedBy: ownerName,
-            },
-          ],
-          photos:
-            rawBook.photos ||
-            (rawBook.image?.uri
-              ? [
-                  {
-                    id: `photo-${Date.now()}`,
-                    label: 'Обложка',
-                    uri: rawBook.image.uri,
-                    isPrimary: true,
-                  },
-                ]
-              : []),
-        };
-
-        set((state) => ({
-          books: [enrichedBook, ...state.books],
-          isLoading: false,
-        }));
-        return enrichedBook;
+        try {
+          const created = await createBookInDB(rawBook);
+          set((state) => ({
+            books: [created, ...state.books],
+            isLoading: false,
+          }));
+          return created;
+        } catch (err) {
+          set({
+            isLoading: false,
+            error: 'Не удалось сохранить книгу на сервере',
+          });
+          throw err;
+        }
       },
 
       updateBook: async (bookId, updates, changedBy = 'Пользователь') => {
         set({ isLoading: true, error: null });
-        await delay(300);
-
-        set((state) => ({
-          books: state.books.map((book) => {
-            if (book.id !== bookId) return book;
-
-            const nextHistory =
-              updates.status && updates.status !== book.status
-                ? [
-                    ...(book.statusHistory || []),
-                    {
-                      status: updates.status,
-                      changedAt: new Date().toISOString(),
-                      changedBy,
-                    },
-                  ]
-                : book.statusHistory || [];
-
-            return {
-              ...book,
-              ...updates,
-              statusHistory: nextHistory,
-            };
-          }),
-          isLoading: false,
-        }));
+        const target = get().books.find((b) => b.id === bookId);
+        try {
+          const updated = await updateBookInDB(
+            bookId,
+            updates,
+            target?.statusHistory || [],
+            changedBy
+          );
+          set((state) => ({
+            books: state.books.map((book) =>
+              book.id === bookId ? updated || { ...book, ...updates } : book
+            ),
+            isLoading: false,
+          }));
+        } catch (err) {
+          set({
+            isLoading: false,
+            error: 'Не удалось обновить статус на сервере',
+          });
+        }
       },
 
       deleteBook: async (bookId) => {
         set({ isLoading: true, error: null });
-        await delay(250);
-
-        set((state) => ({
-          books: state.books.filter((book) => book.id !== bookId),
-          isLoading: false,
-        }));
+        try {
+          await deleteBookFromDB(bookId);
+          set((state) => ({
+            books: state.books.filter((book) => book.id !== bookId),
+            isLoading: false,
+          }));
+        } catch (err) {
+          set({
+            isLoading: false,
+            error: 'Не удалось удалить книгу на сервере',
+          });
+        }
       },
     }),
     {
-      name: 'KNIGOPOISK_BOOKS_STORE_V2',
+      name: 'KNIGOPOISK_BOOKS_SUPABASE',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         books: state.books,

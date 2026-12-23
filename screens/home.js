@@ -4,23 +4,25 @@ import {
   Text,
   Image,
   ScrollView,
+  RefreshControl,
   StyleSheet,
 } from 'react-native';
 import { mockBooks as initialBooks } from '../store/mockBooks';
-
 import { AppCard, AppInput, StatusBadge } from '../components/ui';
+import { useBooksStore } from '../store/useBooksStore';
 
 export default function HomeScreen({ books = initialBooks, onBookPress }) {
   const [search, setSearch] = useState('');
+  const isLoading = useBooksStore((state) => state.isLoading);
+  const fetchBooks = useBooksStore((state) => state.fetchBooks);
 
   const query = search.trim().toLowerCase();
-  const filteredBooks = query
-    ? books.filter(
-        (book) =>
-          book.title.toLowerCase().includes(query) ||
-          book.author.toLowerCase().includes(query)
-      )
-    : books;
+  const filteredBooks = books.filter(
+    (book) =>
+      !query ||
+      book.title.toLowerCase().includes(query) ||
+      book.author.toLowerCase().includes(query)
+  );
 
   return (
     <ScrollView
@@ -28,6 +30,14 @@ export default function HomeScreen({ books = initialBooks, onBookPress }) {
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={true}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={isLoading}
+          onRefresh={fetchBooks}
+          colors={['#7137C8']}
+          tintColor="#7137C8"
+        />
+      }
     >
       <Text style={styles.logo}>
         Книго<Text style={styles.purple}>Поиск</Text>
@@ -76,14 +86,14 @@ export default function HomeScreen({ books = initialBooks, onBookPress }) {
 }
 
 const styles = StyleSheet.create({
+  contentContainer: {
+    flexGrow: 1,
+    paddingBottom: 30,
+  },
   container: {
     flex: 1,
     backgroundColor: '#FAF9FC',
     padding: 16,
-  },
-  contentContainer: {
-    flexGrow: 1,
-    paddingBottom: 30,
   },
   logo: {
     fontSize: 30,
@@ -97,12 +107,12 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 22,
     color: '#333333',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   empty: {
     color: '#888888',
     textAlign: 'center',
-    marginTop: 24,
+    marginTop: 30,
     fontSize: 15,
   },
   books: {
