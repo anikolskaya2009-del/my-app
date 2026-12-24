@@ -4,6 +4,7 @@ import {
   Text,
   Image,
   ScrollView,
+  RefreshControl,
   StyleSheet,
 } from 'react-native';
 import {
@@ -14,6 +15,7 @@ import {
   StatusBadge,
 } from '../components/ui';
 import { useAuthStore } from '../store/useAuthStore';
+import { useBooksStore } from '../store/useBooksStore';
 
 export default function ProfileScreen({
   user,
@@ -31,7 +33,10 @@ export default function ProfileScreen({
   const [editCity, setEditCity] = useState(displayCity);
 
   const updateProfile = useAuthStore((state) => state.updateProfile);
-  const isLoading = useAuthStore((state) => state.isLoading);
+  const isAuthLoading = useAuthStore((state) => state.isLoading);
+
+  const isBooksLoading = useBooksStore((state) => state.isLoading);
+  const fetchBooks = useBooksStore((state) => state.fetchBooks);
 
   const openEdit = () => {
     setEditName(displayName);
@@ -52,6 +57,14 @@ export default function ProfileScreen({
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
+      refreshControl={
+        <RefreshControl
+          refreshing={isBooksLoading}
+          onRefresh={fetchBooks}
+          colors={['#7137C8']}
+          tintColor="#7137C8"
+        />
+      }
     >
       <Text style={styles.logo}>
         Книго<Text style={styles.purple}>Поиск</Text>
@@ -92,12 +105,16 @@ export default function ProfileScreen({
               style={styles.card}
               onPress={() => onBookPress && onBookPress(book)}
             >
-              {book.image && (
+              {book.image ? (
                 <Image
                   source={book.image}
                   style={styles.cover}
                   resizeMode="contain"
                 />
+              ) : (
+                <View style={styles.noCover}>
+                  <Text style={styles.noCoverText}>Без обложки</Text>
+                </View>
               )}
 
               <Text style={styles.title} numberOfLines={2}>
@@ -143,7 +160,7 @@ export default function ProfileScreen({
         <AppButton
           title="Сохранить в БД"
           variant="primary"
-          loading={isLoading}
+          loading={isAuthLoading}
           onPress={handleSaveProfile}
         />
       </AppBottomSheet>
@@ -228,6 +245,19 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 175,
     marginBottom: 8,
+  },
+  noCover: {
+    width: '100%',
+    height: 175,
+    marginBottom: 8,
+    backgroundColor: '#EEEEF2',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  noCoverText: {
+    color: '#888888',
+    fontSize: 12,
   },
   title: {
     fontSize: 15,

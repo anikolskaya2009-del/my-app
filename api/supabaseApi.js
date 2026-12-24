@@ -27,20 +27,21 @@ function formatError(err, fallback) {
 }
 
 function mapRowToBook(row) {
-  const imageSource = row.cover_url ? { uri: row.cover_url } : null;
+  const hasUri = typeof row.cover_url === 'string' && row.cover_url.trim().length > 0;
+  const imageSource = hasUri ? { uri: row.cover_url.trim() } : null;
 
   const baseBook = {
     id: row.id,
     coverKey: row.cover_key || '',
-    title: row.title,
-    author: row.author,
-    genre: row.genre,
+    title: row.title || 'Без названия',
+    author: row.author || 'Автор не указан',
+    genre: row.genre || 'Классика',
     description: row.description || '',
     status: row.status || 'available',
     priority: row.priority || 'normal',
     ownerId: row.owner_id || null,
-    owner: row.owner_name,
-    city: row.city,
+    owner: row.owner_name || 'Пользователь',
+    city: row.city || 'Москва',
     phone: row.phone || '',
     email: row.email || '',
     image: imageSource,
@@ -63,18 +64,18 @@ export async function fetchBooksFromDB() {
 export async function createBookInDB(bookData) {
   const now = new Date().toISOString();
   const status = bookData.status || 'available';
-  const ownerName = bookData.owner || 'Александр';
+  const ownerName = (bookData.owner || 'Александр').trim();
 
   const payload = {
-    title: bookData.title,
-    author: bookData.author,
+    title: bookData.title.trim(),
+    author: bookData.author.trim(),
     genre: bookData.genre,
-    description: bookData.description || '',
+    description: (bookData.description || '').trim(),
     status,
     priority: bookData.priority || 'normal',
     owner_id: bookData.ownerId || null,
     owner_name: ownerName,
-    city: bookData.city || 'Москва',
+    city: (bookData.city || 'Москва').trim(),
     phone: bookData.phone || '',
     email: bookData.email || '',
     cover_url: bookData.image?.uri || null,

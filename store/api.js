@@ -13,7 +13,7 @@ export const initialBooks = [
     city: 'Москва',
     phone: '+78912345667',
     email: '',
-    image: require('../assets/gedsbi.png'),
+    image: require('../assets/gedsbi.webp'),
   },
   {
     id: 2,
@@ -25,7 +25,7 @@ export const initialBooks = [
     city: 'Москва',
     phone: '',
     email: 'maria@mail.ru',
-    image: require('../assets/prestuplenie.png'),
+    image: require('../assets/prestuplenie.webp'),
   },
   {
     id: 3,
@@ -37,7 +37,7 @@ export const initialBooks = [
     city: 'Санкт-Петербург',
     phone: '',
     email: 'maria@mail.ru',
-    image: require('../assets/gordost.png'),
+    image: require('../assets/gordost.webp'),
   },
   {
     id: 4,
@@ -49,7 +49,7 @@ export const initialBooks = [
     city: 'Казань',
     phone: '+78912345667',
     email: '',
-    image: require('../assets/master.png'),
+    image: require('../assets/master.webp'),
   },
   {
     id: 5,
@@ -61,7 +61,7 @@ export const initialBooks = [
     city: 'Москва',
     phone: '+78912345667',
     email: '',
-    image: require('../assets/otsi.png'),
+    image: require('../assets/otsi.webp'),
   },
   {
     id: 6,
@@ -73,7 +73,7 @@ export const initialBooks = [
     city: 'Сочи',
     phone: '+78912345667',
     email: '',
-    image: require('../assets/alisa.png'),
+    image: require('../assets/alisa.webp'),
   },
 ];
 

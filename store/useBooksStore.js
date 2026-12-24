@@ -25,15 +25,23 @@ export const useBooksStore = create(
         set({ isLoading: true, error: null });
         try {
           const dbBooks = await fetchBooksFromDB();
+          const currentLocal = (get().books || []).map(restoreBookImage);
+          const nextBooks =
+            Array.isArray(dbBooks) && dbBooks.length > 0
+              ? dbBooks
+              : currentLocal.length > 0
+              ? currentLocal
+              : mockBooks;
+
           set({
-            books: dbBooks,
+            books: nextBooks,
             isLoading: false,
             lastSyncedAt: new Date().toISOString(),
           });
         } catch (err) {
-          const fallback = get().books.map(restoreBookImage);
+          const currentLocal = (get().books || []).map(restoreBookImage);
           set({
-            books: fallback.length > 0 ? fallback : mockBooks,
+            books: currentLocal.length > 0 ? currentLocal : mockBooks,
             isLoading: false,
             error: 'Нет связи с сервером, показана локальная копия',
           });
@@ -61,7 +69,7 @@ export const useBooksStore = create(
         try {
           const created = await createBookInDB(rawBook);
           set((state) => ({
-            books: [created, ...state.books],
+            books: [created, ...(state.books || [])],
             isLoading: false,
           }));
           return created;
@@ -76,7 +84,7 @@ export const useBooksStore = create(
 
       updateBook: async (bookId, updates, changedBy = 'Пользователь') => {
         set({ isLoading: true, error: null });
-        const target = get().books.find((b) => b.id === bookId);
+        const target = (get().books || []).find((b) => b.id === bookId);
         try {
           const updated = await updateBookInDB(
             bookId,
@@ -85,7 +93,7 @@ export const useBooksStore = create(
             changedBy
           );
           set((state) => ({
-            books: state.books.map((book) =>
+            books: (state.books || []).map((book) =>
               book.id === bookId ? updated || { ...book, ...updates } : book
             ),
             isLoading: false,
@@ -103,7 +111,7 @@ export const useBooksStore = create(
         try {
           await deleteBookFromDB(bookId);
           set((state) => ({
-            books: state.books.filter((book) => book.id !== bookId),
+            books: (state.books || []).filter((book) => book.id !== bookId),
             isLoading: false,
           }));
         } catch (err) {
@@ -115,15 +123,18 @@ export const useBooksStore = create(
       },
     }),
     {
-      name: 'KNIGOPOISK_BOOKS_SUPABASE',
+      name: 'KNIGOPOISK_BOOKS_SUPABASE_V2',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         books: state.books,
         lastSyncedAt: state.lastSyncedAt,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state && Array.isArray(state.books)) {
-          state.books = state.books.map(restoreBookImage);
+        if (state) {
+          const restored = Array.isArray(state.books)
+            ? state.books.map(restoreBookImage)
+            : [];
+          state.books = restored.length > 0 ? restored : mockBooks;
         }
       },
     }

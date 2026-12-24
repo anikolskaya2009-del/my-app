@@ -1,10 +1,10 @@
-const LOCAL_COVERS = {
-  gedsbi: require('../assets/gedsbi.png'),
-  prestuplenie: require('../assets/prestuplenie.png'),
-  gordost: require('../assets/gordost.png'),
-  master: require('../assets/master.png'),
-  otsi: require('../assets/otsi.png'),
-  alisa: require('../assets/alisa.png'),
+export const BOOK_IMAGES = {
+  gedsbi: require('../assets/gedsbi.webp'),
+  prestuplenie: require('../assets/prestuplenie.webp'),
+  gordost: require('../assets/gordost.webp'),
+  master: require('../assets/master.webp'),
+  otsi: require('../assets/otsi.webp'),
+  alisa: require('../assets/alisa.webp'),
 };
 
 const BASE_BOOKS = [
@@ -22,11 +22,24 @@ const BASE_BOOKS = [
     city: 'Москва',
     phone: '+78912345667',
     email: '',
-    street: 'ул. Тверская, д. 12, кв. 34',
-    district: 'Тверской',
-    postalCode: '125009',
-    lat: 55.7652,
-    lng: 37.6048,
+    image: BOOK_IMAGES.gedsbi,
+    ownerContact: {
+      fullName: 'Александр',
+      phone: '+78912345667',
+      email: '',
+      preferredChannel: 'phone',
+    },
+    address: {
+      city: 'Москва',
+      district: 'ЦАО',
+      street: 'ул. Тверская, 12',
+      postalCode: '125009',
+    },
+    coordinates: { latitude: 55.7647, longitude: 37.6056 },
+    statusHistory: [
+      { status: 'available', changedAt: '2026-11-01T10:00:00.000Z', changedBy: 'Александр' },
+    ],
+    photos: [],
   },
   {
     id: 2,
@@ -42,11 +55,24 @@ const BASE_BOOKS = [
     city: 'Москва',
     phone: '',
     email: 'maria@mail.ru',
-    street: 'ул. Покровка, д. 28, кв. 9',
-    district: 'Басманный',
-    postalCode: '105062',
-    lat: 55.7604,
-    lng: 37.6487,
+    image: BOOK_IMAGES.prestuplenie,
+    ownerContact: {
+      fullName: 'Мария',
+      phone: '',
+      email: 'maria@mail.ru',
+      preferredChannel: 'email',
+    },
+    address: {
+      city: 'Москва',
+      district: 'ЗАО',
+      street: 'Кутузовский пр-т, 24',
+      postalCode: '121151',
+    },
+    coordinates: { latitude: 55.7438, longitude: 37.5432 },
+    statusHistory: [
+      { status: 'available', changedAt: '2026-11-02T12:00:00.000Z', changedBy: 'Мария' },
+    ],
+    photos: [],
   },
   {
     id: 3,
@@ -61,12 +87,25 @@ const BASE_BOOKS = [
     owner: 'Анна',
     city: 'Санкт-Петербург',
     phone: '',
-    email: 'maria@mail.ru',
-    street: 'Невский проспект, д. 64, кв. 18',
-    district: 'Центральный',
-    postalCode: '191025',
-    lat: 59.9329,
-    lng: 30.3474,
+    email: 'anna@mail.ru',
+    image: BOOK_IMAGES.gordost,
+    ownerContact: {
+      fullName: 'Анна',
+      phone: '',
+      email: 'anna@mail.ru',
+      preferredChannel: 'email',
+    },
+    address: {
+      city: 'Санкт-Петербург',
+      district: 'Центральный',
+      street: 'Невский пр-т, 45',
+      postalCode: '191025',
+    },
+    coordinates: { latitude: 59.9311, longitude: 30.3609 },
+    statusHistory: [
+      { status: 'unavailable', changedAt: '2026-11-03T14:00:00.000Z', changedBy: 'Анна' },
+    ],
+    photos: [],
   },
   {
     id: 4,
@@ -82,11 +121,24 @@ const BASE_BOOKS = [
     city: 'Казань',
     phone: '+78912345667',
     email: '',
-    street: 'ул. Баумана, д. 44, кв. 7',
-    district: 'Вахитовский',
-    postalCode: '420111',
-    lat: 55.7897,
-    lng: 49.1154,
+    image: BOOK_IMAGES.master,
+    ownerContact: {
+      fullName: 'Дмитрий',
+      phone: '+78912345667',
+      email: '',
+      preferredChannel: 'phone',
+    },
+    address: {
+      city: 'Казань',
+      district: 'Вахитовский',
+      street: 'ул. Баумана, 18',
+      postalCode: '420111',
+    },
+    coordinates: { latitude: 55.7903, longitude: 49.1144 },
+    statusHistory: [
+      { status: 'available', changedAt: '2026-11-04T09:30:00.000Z', changedBy: 'Дмитрий' },
+    ],
+    photos: [],
   },
   {
     id: 5,
@@ -102,11 +154,24 @@ const BASE_BOOKS = [
     city: 'Москва',
     phone: '+78912345667',
     email: '',
-    street: 'Ленинский проспект, д. 72, кв. 51',
-    district: 'Гагаринский',
-    postalCode: '119261',
-    lat: 55.6898,
-    lng: 37.5471,
+    image: BOOK_IMAGES.otsi,
+    ownerContact: {
+      fullName: 'Екатерина',
+      phone: '+78912345667',
+      email: '',
+      preferredChannel: 'phone',
+    },
+    address: {
+      city: 'Москва',
+      district: 'ЮАО',
+      street: 'ул. Автозаводская, 7',
+      postalCode: '115280',
+    },
+    coordinates: { latitude: 55.7069, longitude: 37.6573 },
+    statusHistory: [
+      { status: 'unavailable', changedAt: '2026-11-05T16:20:00.000Z', changedBy: 'Екатерина' },
+    ],
+    photos: [],
   },
   {
     id: 6,
@@ -122,74 +187,40 @@ const BASE_BOOKS = [
     city: 'Сочи',
     phone: '+78912345667',
     email: '',
-    street: 'ул. Навагинская, д. 14, кв. 5',
-    district: 'Центральный',
-    postalCode: '354000',
-    lat: 43.5867,
-    lng: 39.7231,
+    image: BOOK_IMAGES.alisa,
+    ownerContact: {
+      fullName: 'Алексей',
+      phone: '+78912345667',
+      email: '',
+      preferredChannel: 'phone',
+    },
+    address: {
+      city: 'Сочи',
+      district: 'Центральный',
+      street: 'Курортный пр-т, 50',
+      postalCode: '354000',
+    },
+    coordinates: { latitude: 43.5754, longitude: 39.7311 },
+    statusHistory: [
+      { status: 'available', changedAt: '2026-11-06T11:45:00.000Z', changedBy: 'Алексей' },
+    ],
+    photos: [],
   },
 ];
 
-export const mockBooks = BASE_BOOKS.map((item) => ({
-  id: item.id,
-  coverKey: item.coverKey,
-  title: item.title,
-  author: item.author,
-  genre: item.genre,
-  description: item.description,
-  status: item.status,
-  priority: item.priority,
-  owner: item.owner,
-  city: item.city,
-  phone: item.phone,
-  email: item.email,
-  image: LOCAL_COVERS[item.coverKey],
-  ownerContact: {
-    fullName: item.owner,
-    phone: item.phone,
-    email: item.email,
-    preferredChannel: item.phone ? 'phone' : 'email',
-  },
-  address: {
-    city: item.city,
-    district: item.district,
-    street: item.street,
-    postalCode: item.postalCode,
-  },
-  coordinates: {
-    latitude: item.lat,
-    longitude: item.lng,
-  },
-  statusHistory: [
-    {
-      status: 'available',
-      changedAt: '2026-12-01T10:00:00Z',
-      changedBy: item.owner,
-    },
-    ...(item.status === 'unavailable'
-      ? [
-          {
-            status: 'unavailable',
-            changedAt: '2026-12-10T15:30:00Z',
-            changedBy: item.owner,
-          },
-        ]
-      : []),
-  ],
-  photos: [
-    {
-      id: `photo-${item.id}-front`,
-      label: 'Обложка',
-      uri: `local://assets/${item.coverKey}.png`,
-      isPrimary: true,
-    },
-  ],
-}));
-
 export function restoreBookImage(book) {
-  if (book.coverKey && LOCAL_COVERS[book.coverKey]) {
-    return { ...book, image: LOCAL_COVERS[book.coverKey] };
+  if (!book) return book;
+  if (book.coverKey && BOOK_IMAGES[book.coverKey]) {
+    return { ...book, image: BOOK_IMAGES[book.coverKey] };
   }
-  const fallback = mockBooks.find((item) => item.id === book.id);
-  return fallback ? { ...book, image: fallback.image } : book;
+  const matched = BASE_BOOKS.find(
+    (b) => b.id === book.id || b.title === book.title
+  );
+  if (matched) {
+    return { ...book, coverKey: matched.coverKey, image: matched.image };
+  }
+  return book;
 }
+
+export const mockBooks = BASE_BOOKS;
+export default BASE_BOOKS;

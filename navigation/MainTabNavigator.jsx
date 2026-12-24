@@ -1,72 +1,71 @@
 import React from 'react';
-import { Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+
 import { colors } from '../constants/colors';
-
-
-
-
-
 import HomeScreen from '../screens/home';
 import CatalogScreen from '../screens/catalog';
 import AddBookScreen from '../screens/addbook';
 import ProfileScreen from '../screens/profile';
+import { useBooksStore } from '../store/useBooksStore';
+import { mockBooks } from '../store/mockBooks';
 
 const Tab = createBottomTabNavigator();
 
 export default function MainTabNavigator({
-  books,
   user,
-  onAddBook,
+  booksList,
   onLogout,
+  onAddBook,
 }) {
-  const userBooks = books.filter(
-    (b) => b.owner === (user?.name || 'Александр')
+  const storeBooks = useBooksStore((state) => state.books);
+
+  const safeBooks =
+    Array.isArray(booksList) && booksList.length > 0
+      ? booksList
+      : Array.isArray(storeBooks) && storeBooks.length > 0
+      ? storeBooks
+      : mockBooks;
+
+  const normalizedUserName = (user?.name || '').trim().toLowerCase();
+
+  const userBooks = safeBooks.filter(
+    (book) =>
+      (book.owner || '').trim().toLowerCase() === normalizedUserName
   );
 
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        animation: 'shift',
         tabBarActiveTintColor: colors.PRIMARY,
         tabBarInactiveTintColor: colors.TEXT_MUTED,
-        tabBarHideOnKeyboard: true,
-        tabBarItemStyle: {
-          paddingVertical: 4,
-          borderRadius: 12,
+        tabBarStyle: {
+          backgroundColor: colors.SURFACE,
+          borderTopColor: colors.BORDER,
+          borderTopWidth: 1,
+          height: 62,
+          paddingTop: 6,
+          paddingBottom: 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
-          marginBottom: Platform.OS === 'android' ? 4 : 0,
         },
-        tabBarStyle: {
-          height: 64,
-          backgroundColor: colors.WHITE,
-          borderTopWidth: 1,
-          borderTopColor: colors.BORDER,
-          elevation: 8,
-         
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.08,
-          shadowRadius: 6,
-        },
-        tabBarIcon: ({ focused, color }) => {
-          let iconName;
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName = 'home-outline';
 
           if (route.name === 'Главная') {
             iconName = focused ? 'home' : 'home-outline';
           } else if (route.name === 'Каталог') {
-            iconName = focused ? 'library' : 'library-outline';
+            iconName = focused ? 'search' : 'search-outline';
           } else if (route.name === 'Добавить') {
             iconName = focused ? 'add-circle' : 'add-circle-outline';
           } else if (route.name === 'Профиль') {
             iconName = focused ? 'person' : 'person-outline';
           }
 
-          return <Ionicons name={iconName} size={23} color={color} />;
+          return <Ionicons name={iconName} size={size} color={color} />;
         },
       })}
     >
@@ -74,7 +73,7 @@ export default function MainTabNavigator({
         {(props) => (
           <HomeScreen
             {...props}
-            books={books}
+            books={safeBooks}
             onBookPress={(book) =>
               props.navigation.navigate('Карточка', { book })
             }
@@ -86,7 +85,7 @@ export default function MainTabNavigator({
         {(props) => (
           <CatalogScreen
             {...props}
-            books={books}
+            books={safeBooks}
             onBookPress={(book) =>
               props.navigation.navigate('Карточка', { book })
             }
@@ -99,9 +98,12 @@ export default function MainTabNavigator({
           <AddBookScreen
             {...props}
             currentUser={user}
-            onAddBook={(newBook) => {
-              onAddBook(newBook);
-              props.navigation.navigate('Каталог');
+            onAddBook={async (newBook) => {
+              await onAddBook({
+                ...newBook,
+                ownerId: user?.id || null,
+              });
+              props.navigation.navigate('Профиль');
             }}
           />
         )}

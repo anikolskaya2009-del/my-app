@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "app-KnigoPoisk",
+    "name": "КнигоПоиск",
     "slug": "app-KnigoPoisk",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.knigopoisk.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -22,6 +23,11 @@
     },
     "plugins": [
       "expo-sqlite"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f138c404-b352-48a2-92d6-00f382c28155"
+      }
+    }
   }
 }
